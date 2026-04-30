@@ -1,0 +1,26 @@
+[
+  {
+    "slug": "cve-intel",
+    "name": "CVE Intel",
+    "icon": "⌬",
+    "description": "Browse and triage current CVE feed.",
+    "url": "../cve-intel/",
+    "tags": ["security"]
+  },
+  {
+    "slug": "defender-adx-dashboard",
+    "name": "Defender ADX",
+    "icon": "▤",
+    "description": "Microsoft Defender + Azure Data Explorer dashboard.",
+    "url": "../defender-adx-dashboard/",
+    "tags": ["security", "dashboard"]
+  },
+  {
+    "slug": "iec62443-mapper",
+    "name": "IEC 62443 Mapper",
+    "icon": "▦",
+    "description": "Field-ops checklist & control mapper for IEC 62443.",
+    "url": "../iec62443-mapper/",
+    "tags": ["ot", "compliance"]
+  }
+]

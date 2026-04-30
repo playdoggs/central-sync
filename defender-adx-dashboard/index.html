@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Defender ADX Dashboard — KQL Reference</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Barlow:wght@300;400;600;800&display=swap');
+
+  :root {
+    --bg: #0a0d12;
+    --surface: #0f1318;
+    --border: #1e2530;
+    --accent: #00e5ff;
+    --warn: #ffb300;
+    --danger: #ff3d57;
+    --ok: #00e676;
+    --muted: #7b8a9e;
+    --text: #c9d6e3;
+    --heading: #ffffff;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Barlow', sans-serif;
+    font-weight: 300;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* grid scanline overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      repeating-linear-gradient(0deg, transparent, transparent 28px, rgba(0,229,255,0.015) 29px);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .shell {
+    position: relative;
+    z-index: 1;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 2rem 1.5rem 4rem;
+  }
+
+  /* ── HEADER ── */
+  header {
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 1.5rem;
+    margin-bottom: 2.5rem;
+    display: flex;
+    align-items: flex-end;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+  }
+  .logo-block { flex: 1 1 300px; }
+  .logo-block .eyebrow {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: .7rem;
+    color: var(--accent);
+    letter-spacing: .2em;
+    text-transform: uppercase;
+    margin-bottom: .4rem;
+  }
+  h1 {
+    font-size: clamp(1.6rem, 4vw, 2.4rem);
+    font-weight: 800;
+    color: var(--heading);
+    letter-spacing: -.02em;
+    line-height: 1.1;
+  }
+  h1 span { color: var(--accent); }
+  .subtitle { font-size: .9rem; color: var(--muted); margin-top: .4rem; }
+
+  .status-bar {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+  .badge {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: .7rem;
+    padding: .25rem .7rem;
+    border-radius: 2px;
+    letter-spacing: .1em;
+  }
+  .badge-ok   { background: rgba(0,230,118,.1);  color: var(--ok);     border: 1px solid rgba(0,230,118,.3); }
+  .badge-info { background: rgba(0,229,255,.1);  color: var(--accent); border: 1px solid rgba(0,229,255,.3); }
+  .badge-warn { background: rgba(255,179,0,.1);  color: var(--warn);   border: 1px solid rgba(255,179,0,.3); }
+
+  /* ── SECTION TITLES ── */
+  .section-title {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: .7rem;
+    color: var(--accent);
+    letter-spacing: .2em;
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+  }
+  .section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* ── PANELS ── */
+  .panels {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 1rem;
+    margin-bottom: 2.5rem;
+  }
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+    transition: border-color .2s;
+  }
+  .panel:hover { border-color: var(--accent); }
+
+  .panel-header {
+    padding: .7rem 1rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border);
+    background: rgba(255,255,255,.02);
+  }
+  .panel-title {
+    font-size: .8rem;
+    font-weight: 600;
+    color: var(--heading);
+    letter-spacing: .03em;
+  }
+  .panel-tag {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: .65rem;
+    padding: .15rem .5rem;
+    border-radius: 2px;
+  }
+  .tag-danger { background: rgba(255,61,87,.15);  color: var(--danger); }
+  .tag-warn   { background: rgba(255,179,0,.15);  color: var(--warn);   }
+  .tag-ok     { background: rgba(0,230,118,.15);  color: var(--ok);     }
+  .tag-info   { background: rgba(0,229,255,.15);  color: var(--accent); }
+
+  .panel-body { padding: 1rem; }
+
+  .panel-desc {
+    font-size: .8rem;
+    color: var(--muted);
+    margin-bottom: .8rem;
+    line-height: 1.5;
+  }
+
+  /* ── KQL CODE BLOCKS ── */
+  .kql-wrap { position: relative; }
+
+  pre {
+    background: #070a0e;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: .9rem 1rem;
+    padding-right: 4rem;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: .72rem;
+    line-height: 1.7;
+    overflow-x: auto;
+    color: #8fa8c8;
+    white-space: pre;
+  }
+
+  /* syntax tints */
+  .kw  { color: #569cd6; }
+  .fn  { color: #dcdcaa; }
+  .op  { color: #00e5ff; }
+  .str { color: #ce9178; }
+  .num { color: #b5cea8; }
+  .cmt { color: #3e5068; font-style: italic; }
+  .tbl { color: #4ec9b0; }
+
+  .copy-btn {
+    position: absolute;
+    top: .5rem;
+    right: .5rem;
+    background: rgba(0,229,255,.1);
+    border: 1px solid rgba(0,229,255,.2);
+    color: var(--accent);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: .65rem;
+    padding: .2rem .5rem;
+    border-radius: 2px;
+    cursor: pointer;
+    letter-spacing: .05em;
+    transition: background .15s;
+  }
+  .copy-btn:hover { background: rgba(0,229,255,.2); }
+  .copy-btn:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .copy-btn.copied { color: var(--ok); border-color: rgba(0,230,118,.3); }
+
+  /* ── EVENT ID TABLE ── */
+  .event-table-wrap {
+    overflow-x: auto;
+    margin-bottom: 2.5rem;
+  }
+  .event-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: .78rem;
+  }
+  .event-table th {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: .65rem;
+    letter-spacing: .1em;
+    color: var(--accent);
+    text-align: left;
+    padding: .5rem .8rem;
+    border-bottom: 1px solid var(--border);
+    font-weight: 400;
+  }
+  .event-table td {
+    padding: .5rem .8rem;
+    border-bottom: 1px solid rgba(30,37,48,.6);
+    color: var(--text);
+    vertical-align: top;
+  }
+  .event-table tr:hover td { background: rgba(255,255,255,.02); }
+  .eid {
+    font-family: 'Share Tech Mono', monospace;
+    color: var(--accent);
+    font-size: .78rem;
+  }
+  .sev-high   { color: var(--danger); font-weight: 600; }
+  .sev-med    { color: var(--warn);   font-weight: 600; }
+  .sev-low    { color: var(--ok);     font-weight: 600; }
+
+  /* ── SETUP STEPS ── */
+  .steps { list-style: none; counter-reset: steps; margin-bottom: 2.5rem; }
+  .steps li {
+    counter-increment: steps;
+    display: flex;
+    gap: 1rem;
+    align-items: flex-start;
+    padding: .8rem 0;
+    border-bottom: 1px solid var(--border);
+    font-size: .85rem;
+  }
+  .steps li::before {
+    content: counter(steps, decimal-leading-zero);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: .7rem;
+    color: var(--accent);
+    min-width: 2rem;
+    padding-top: .1rem;
+  }
+  .step-title { font-weight: 600; color: var(--heading); margin-bottom: .2rem; font-size: .85rem; }
+  .step-sub   { color: var(--muted); font-size: .78rem; }
+  code {
+    font-family: 'Share Tech Mono', monospace;
+    background: #070a0e;
+    border: 1px solid var(--border);
+    padding: .1rem .35rem;
+    border-radius: 2px;
+    font-size: .75rem;
+    color: var(--accent);
+  }
+
+  /* ── FOOTER ── */
+  footer {
+    border-top: 1px solid var(--border);
+    padding-top: 1rem;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: .65rem;
+    color: var(--muted);
+    letter-spacing: .08em;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: .5rem;
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- HEADER -->
+  <header>
+    <div class="logo-block">
+      <div class="eyebrow">// ADX · KQL · syslog-ng</div>
+      <h1>Defender <span>Endpoint</span> Dashboard</h1>
+      <div class="subtitle">Multi-endpoint Windows Defender monitoring — ADX Web UI query pack</div>
+    </div>
+    <div class="status-bar">
+      <span class="badge badge-info">TABLE: SecurityEvents</span>
+      <span class="badge badge-ok">KQL READY</span>
+      <span class="badge badge-warn">ADX WEB UI</span>
+    </div>
+  </header>
+
+  <!-- SETUP STEPS -->
+  <div class="section-title">Setup in ADX Web UI</div>
+  <ol class="steps">
+    <li>
+      <div>
+        <div class="step-title">Open ADX Web UI</div>
+        <div class="step-sub">Go to <code>dataexplorer.azure.com</code> → select your cluster → select your database</div>
+      </div>
+    </li>
+    <li>
+      <div>
+        <div class="step-title">Create a new Dashboard</div>
+        <div class="step-sub">Top nav → <code>Dashboards</code> → <code>New Dashboard</code> → name it <code>Defender-Endpoints</code></div>
+      </div>
+    </li>
+    <li>
+      <div>
+        <div class="step-title">Add a data source</div>
+        <div class="step-sub"><code>Dashboard settings</code> → <code>Data sources</code> → point to your cluster + database</div>
+      </div>
+    </li>
+    <li>
+      <div>
+        <div class="step-title">Add tiles</div>
+        <div class="step-sub">Click <code>Add tile</code> for each panel below. Paste the KQL. Set visual type as noted.</div>
+      </div>
+    </li>
+    <li>
+      <div>
+        <div class="step-title">Add time parameter</div>
+        <div class="step-sub"><code>Dashboard settings</code> → <code>Parameters</code> → add <code>_startTime</code> / <code>_endTime</code> — all queries below use <code>TimeGenerated</code> for time filtering</div>
+      </div>
+    </li>
+  </ol>
+
+  <!-- DASHBOARD PANELS -->
+  <div class="section-title">Dashboard Panels — KQL Queries</div>
+  <div class="panels">
+
+    <!-- 1. Endpoint Health Summary -->
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">Endpoint Health Summary</span>
+        <span class="panel-tag tag-info">STAT TILES</span>
+      </div>
+      <div class="panel-body">
+        <div class="panel-desc">Count of healthy vs unhealthy endpoints based on real-time protection events in last 24h.</div>
+        <div class="kql-wrap">
+          <button class="copy-btn" type="button" aria-label="Copy KQL query to clipboard">COPY</button>
+          <pre><span class="tbl">SecurityEvents</span>
+<span class="op">|</span> <span class="kw">where</span> TimeGenerated <span class="op">&gt;</span> ago(<span class="num">24h</span>)
+<span class="op">|</span> <span class="kw">where</span> EventSourceName <span class="op">==</span> <span class="str">"Microsoft-Windows-Windows Defender"</span>
+<span class="op">|</span> <span class="kw">summarize</span>
+    Healthy <span class="op">=</span> <span class="fn">dcountif</span>(Computer, EventID <span class="op">in</span> (<span class="num">1150</span>,<span class="num">1151</span>,<span class="num">2000</span>)),
+    Unhealthy <span class="op">=</span> <span class="fn">dcountif</span>(Computer, EventID <span class="op">in</span> (<span class="num">5001</span>,<span class="num">5004</span>,<span class="num">5007</span>,<span class="num">5010</span>)),
+    TotalEndpoints <span class="op">=</span> <span class="fn">dcount</span>(Computer)</pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. Threats Detected by Endpoint -->
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">Threats by Endpoint</span>
+        <span class="panel-tag tag-danger">BAR CHART</span>
+      </div>
+      <div class="panel-body">
+        <div class="panel-desc">Which endpoints have the most threat detections. Use as bar chart visual.</div>
+        <div class="kql-wrap">
+          <button class="copy-btn" type="button" aria-label="Copy KQL query to clipboard">COPY</button>
+          <pre><span class="tbl">SecurityEvents</span>
+<span class="op">|</span> <span class="kw">where</span> TimeGenerated <span class="op">&gt;</span> ago(<span class="num">7d</span>)
+<span class="op">|</span> <span class="kw">where</span> EventSourceName <span class="op">==</span> <span class="str">"Microsoft-Windows-Windows Defender"</span>
+<span class="op">|</span> <span class="kw">where</span> EventID <span class="op">in</span> (<span class="num">1116</span>, <span class="num">1117</span>, <span class="num">1006</span>)
+<span class="op">|</span> <span class="kw">summarize</span> ThreatCount <span class="op">=</span> <span class="fn">count</span>() <span class="kw">by</span> Computer
+<span class="op">|</span> <span class="kw">top</span> <span class="num">20</span> <span class="kw">by</span> ThreatCount <span class="kw">desc</span></pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. Signature Update Status -->
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">Signature Update Status</span>
+        <span class="panel-tag tag-warn">TABLE</span>
+      </div>
+      <div class="panel-body">
+        <div class="panel-desc">Last signature update per endpoint. Flag endpoints that haven't updated in 24h+.</div>
+        <div class="kql-wrap">
+          <button class="copy-btn" type="button" aria-label="Copy KQL query to clipboard">COPY</button>
+          <pre><span class="tbl">SecurityEvents</span>
+<span class="op">|</span> <span class="kw">where</span> TimeGenerated <span class="op">&gt;</span> ago(<span class="num">7d</span>)
+<span class="op">|</span> <span class="kw">where</span> EventSourceName <span class="op">==</span> <span class="str">"Microsoft-Windows-Windows Defender"</span>
+<span class="op">|</span> <span class="kw">where</span> EventID <span class="op">==</span> <span class="num">2000</span> <span class="cmt">// signature updated OK</span>
+<span class="op">|</span> <span class="kw">summarize</span> LastUpdate <span class="op">=</span> <span class="fn">max</span>(TimeGenerated) <span class="kw">by</span> Computer
+<span class="op">|</span> <span class="kw">extend</span> HoursSinceUpdate <span class="op">=</span> <span class="fn">datetime_diff</span>(<span class="str">'hour'</span>, now(), LastUpdate)
+<span class="op">|</span> <span class="kw">extend</span> Status <span class="op">=</span> <span class="fn">iff</span>(HoursSinceUpdate <span class="op">&gt;</span> <span class="num">24</span>, <span class="str">"⚠ STALE"</span>, <span class="str">"✓ OK"</span>)
+<span class="op">|</span> <span class="kw">order by</span> HoursSinceUpdate <span class="kw">desc</span></pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. Real-Time Protection Disabled -->
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">RTP Disabled Events</span>
+        <span class="panel-tag tag-danger">ALERT TABLE</span>
+      </div>
+      <div class="panel-body">
+        <div class="panel-desc">Any endpoint where real-time protection was turned off. High severity — treat as IoC.</div>
+        <div class="kql-wrap">
+          <button class="copy-btn" type="button" aria-label="Copy KQL query to clipboard">COPY</button>
+          <pre><span class="tbl">SecurityEvents</span>
+<span class="op">|</span> <span class="kw">where</span> TimeGenerated <span class="op">&gt;</span> ago(<span class="num">24h</span>)
+<span class="op">|</span> <span class="kw">where</span> EventSourceName <span class="op">==</span> <span class="str">"Microsoft-Windows-Windows Defender"</span>
+<span class="op">|</span> <span class="kw">where</span> EventID <span class="op">==</span> <span class="num">5001</span> <span class="cmt">// RTP disabled</span>
+<span class="op">|</span> <span class="kw">project</span> TimeGenerated, Computer, EventID,
+    RenderedDescription
+<span class="op">|</span> <span class="kw">order by</span> TimeGenerated <span class="kw">desc</span></pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5. Tamper Protection Events -->
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">Tamper Protection Triggers</span>
+        <span class="panel-tag tag-danger">ALERT TABLE</span>
+      </div>
+      <div class="panel-body">
+        <div class="panel-desc">EventID 5013 — something tried to change Defender config and was blocked. Treat as active attack signal.</div>
+        <div class="kql-wrap">
+          <button class="copy-btn" type="button" aria-label="Copy KQL query to clipboard">COPY</button>
+          <pre><span class="tbl">SecurityEvents</span>
+<span class="op">|</span> <span class="kw">where</span> TimeGenerated <span class="op">&gt;</span> ago(<span class="num">7d</span>)
+<span class="op">|</span> <span class="kw">where</span> EventSourceName <span class="op">==</span> <span class="str">"Microsoft-Windows-Windows Defender"</span>
+<span class="op">|</span> <span class="kw">where</span> EventID <span class="op">==</span> <span class="num">5013</span>
+<span class="op">|</span> <span class="kw">project</span> TimeGenerated, Computer, EventID,
+    RenderedDescription
+<span class="op">|</span> <span class="kw">order by</span> TimeGenerated <span class="kw">desc</span></pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- 6. Threat Timeline -->
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">Threat Detection Timeline</span>
+        <span class="panel-tag tag-danger">TIME CHART</span>
+      </div>
+      <div class="panel-body">
+        <div class="panel-desc">Threat detections over time across all endpoints. Use timechart visual to spot spikes.</div>
+        <div class="kql-wrap">
+          <button class="copy-btn" type="button" aria-label="Copy KQL query to clipboard">COPY</button>
+          <pre><span class="tbl">SecurityEvents</span>
+<span class="op">|</span> <span class="kw">where</span> TimeGenerated <span class="op">&gt;</span> ago(<span class="num">7d</span>)
+<span class="op">|</span> <span class="kw">where</span> EventSourceName <span class="op">==</span> <span class="str">"Microsoft-Windows-Windows Defender"</span>
+<span class="op">|</span> <span class="kw">where</span> EventID <span class="op">in</span> (<span class="num">1116</span>, <span class="num">1117</span>)
+<span class="op">|</span> <span class="kw">summarize</span> Threats <span class="op">=</span> <span class="fn">count</span>()
+    <span class="kw">by</span> <span class="fn">bin</span>(TimeGenerated, <span class="num">1h</span>), Computer
+<span class="op">|</span> <span class="kw">render</span> timechart</pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- 7. Silent Endpoints -->
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">Silent / Offline Endpoints</span>
+        <span class="panel-tag tag-warn">TABLE</span>
+      </div>
+      <div class="panel-body">
+        <div class="panel-desc">Endpoints that haven't sent ANY Defender event in 24h. May be offline, isolated, or tampered.</div>
+        <div class="kql-wrap">
+          <button class="copy-btn" type="button" aria-label="Copy KQL query to clipboard">COPY</button>
+          <pre><span class="cmt">// Get all known endpoints from last 7d</span>
+<span class="kw">let</span> AllEndpoints <span class="op">=</span>
+    <span class="tbl">SecurityEvents</span>
+    <span class="op">|</span> <span class="kw">where</span> TimeGenerated <span class="op">&gt;</span> ago(<span class="num">7d</span>)
+    <span class="op">|</span> <span class="kw">where</span> EventSourceName <span class="op">==</span> <span class="str">"Microsoft-Windows-Windows Defender"</span>
+    <span class="op">|</span> <span class="fn">distinct</span> Computer;
+<span class="cmt">// Find who was active in last 24h</span>
+<span class="kw">let</span> Recent <span class="op">=</span>
+    <span class="tbl">SecurityEvents</span>
+    <span class="op">|</span> <span class="kw">where</span> TimeGenerated <span class="op">&gt;</span> ago(<span class="num">24h</span>)
+    <span class="op">|</span> <span class="kw">where</span> EventSourceName <span class="op">==</span> <span class="str">"Microsoft-Windows-Windows Defender"</span>
+    <span class="op">|</span> <span class="fn">distinct</span> Computer;
+AllEndpoints
+<span class="op">|</span> <span class="kw">where</span> Computer <span class="op">!in</span> (Recent)</pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- 8. Top Threat Names -->
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">Top Threat Names</span>
+        <span class="panel-tag tag-danger">PIE / BAR</span>
+      </div>
+      <div class="panel-body">
+        <div class="panel-desc">Most common malware/threat names seen across the environment. Parse from event description.</div>
+        <div class="kql-wrap">
+          <button class="copy-btn" type="button" aria-label="Copy KQL query to clipboard">COPY</button>
+          <pre><span class="tbl">SecurityEvents</span>
+<span class="op">|</span> <span class="kw">where</span> TimeGenerated <span class="op">&gt;</span> ago(<span class="num">30d</span>)
+<span class="op">|</span> <span class="kw">where</span> EventSourceName <span class="op">==</span> <span class="str">"Microsoft-Windows-Windows Defender"</span>
+<span class="op">|</span> <span class="kw">where</span> EventID <span class="op">==</span> <span class="num">1116</span>
+<span class="op">|</span> <span class="kw">extend</span> ThreatName <span class="op">=</span> <span class="fn">extract</span>(<span class="str">@"Threat Name:\s*(.+?)(\r|\n|$)"</span>,
+    <span class="num">1</span>, RenderedDescription)
+<span class="op">|</span> <span class="kw">where</span> <span class="fn">isnotempty</span>(ThreatName)
+<span class="op">|</span> <span class="kw">summarize</span> Count <span class="op">=</span> <span class="fn">count</span>() <span class="kw">by</span> ThreatName
+<span class="op">|</span> <span class="kw">top</span> <span class="num">15</span> <span class="kw">by</span> Count <span class="kw">desc</span></pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- 9. Scan Failures -->
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">Scan & Update Failures</span>
+        <span class="panel-tag tag-warn">TABLE</span>
+      </div>
+      <div class="panel-body">
+        <div class="panel-desc">Endpoints reporting scan or signature update failures. Often precedes a blind spot.</div>
+        <div class="kql-wrap">
+          <button class="copy-btn" type="button" aria-label="Copy KQL query to clipboard">COPY</button>
+          <pre><span class="tbl">SecurityEvents</span>
+<span class="op">|</span> <span class="kw">where</span> TimeGenerated <span class="op">&gt;</span> ago(<span class="num">24h</span>)
+<span class="op">|</span> <span class="kw">where</span> EventSourceName <span class="op">==</span> <span class="str">"Microsoft-Windows-Windows Defender"</span>
+<span class="op">|</span> <span class="kw">where</span> EventID <span class="op">in</span> (
+    <span class="num">2001</span>, <span class="cmt">// sig update failed</span>
+    <span class="num">2003</span>, <span class="cmt">// sig update failed - engine</span>
+    <span class="num">1005</span>  <span class="cmt">// scan failed</span>
+)
+<span class="op">|</span> <span class="kw">summarize</span> FailureCount <span class="op">=</span> <span class="fn">count</span>(),
+    LastSeen <span class="op">=</span> <span class="fn">max</span>(TimeGenerated)
+    <span class="kw">by</span> Computer, EventID
+<span class="op">|</span> <span class="kw">order by</span> FailureCount <span class="kw">desc</span></pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- 10. Per-Endpoint Drilldown -->
+    <div class="panel" style="grid-column: 1 / -1;">
+      <div class="panel-header">
+        <span class="panel-title">Per-Endpoint Full Drilldown</span>
+        <span class="panel-tag tag-info">TABLE — set Computer as parameter</span>
+      </div>
+      <div class="panel-body">
+        <div class="panel-desc">Full event timeline for a single endpoint. In ADX Web UI, make <code>_computer</code> a dashboard parameter so you can click any endpoint row and drill in.</div>
+        <div class="kql-wrap">
+          <button class="copy-btn" type="button" aria-label="Copy KQL query to clipboard">COPY</button>
+          <pre><span class="cmt">// Set _computer as a dashboard Parameter (type: string)</span>
+<span class="tbl">SecurityEvents</span>
+<span class="op">|</span> <span class="kw">where</span> TimeGenerated <span class="op">&gt;</span> ago(<span class="num">7d</span>)
+<span class="op">|</span> <span class="kw">where</span> EventSourceName <span class="op">==</span> <span class="str">"Microsoft-Windows-Windows Defender"</span>
+<span class="op">|</span> <span class="kw">where</span> Computer <span class="op">==</span> _computer
+<span class="op">|</span> <span class="kw">project</span> TimeGenerated, EventID, Computer,
+    RenderedDescription
+<span class="op">|</span> <span class="kw">extend</span> Severity <span class="op">=</span> <span class="kw">case</span>(
+    EventID <span class="op">in</span> (<span class="num">5001</span>,<span class="num">5013</span>,<span class="num">1116</span>,<span class="num">1117</span>), <span class="str">"HIGH"</span>,
+    EventID <span class="op">in</span> (<span class="num">2001</span>,<span class="num">2003</span>,<span class="num">1005</span>),       <span class="str">"MEDIUM"</span>,
+    <span class="str">"LOW"</span>)
+<span class="op">|</span> <span class="kw">order by</span> TimeGenerated <span class="kw">desc</span></pre>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- EVENT ID REFERENCE -->
+  <div class="section-title">Defender Event ID Reference</div>
+  <div class="event-table-wrap">
+  <table class="event-table">
+    <thead>
+      <tr>
+        <th>Event ID</th>
+        <th>Meaning</th>
+        <th>Severity</th>
+        <th>Dashboard use</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td class="eid">1116</td><td>Threat detected</td><td class="sev-high">HIGH</td><td>Threat tiles, timeline</td></tr>
+      <tr><td class="eid">1117</td><td>Action taken on threat</td><td class="sev-high">HIGH</td><td>Threat tiles, timeline</td></tr>
+      <tr><td class="eid">1006</td><td>Malware found during scan</td><td class="sev-high">HIGH</td><td>Threat tiles</td></tr>
+      <tr><td class="eid">5001</td><td>Real-time protection disabled</td><td class="sev-high">HIGH</td><td>RTP alert table</td></tr>
+      <tr><td class="eid">5013</td><td>Tamper protection blocked change</td><td class="sev-high">HIGH</td><td>Tamper alert table</td></tr>
+      <tr><td class="eid">5010</td><td>File infected</td><td class="sev-high">HIGH</td><td>Threat tiles</td></tr>
+      <tr><td class="eid">2001</td><td>Signature update failed</td><td class="sev-med">MED</td><td>Failure table</td></tr>
+      <tr><td class="eid">2003</td><td>Engine update failed</td><td class="sev-med">MED</td><td>Failure table</td></tr>
+      <tr><td class="eid">1005</td><td>Scan failed</td><td class="sev-med">MED</td><td>Failure table</td></tr>
+      <tr><td class="eid">2000</td><td>Signatures updated OK</td><td class="sev-low">OK</td><td>Sig status table</td></tr>
+      <tr><td class="eid">1150</td><td>Defender platform healthy</td><td class="sev-low">OK</td><td>Health summary</td></tr>
+      <tr><td class="eid">1151</td><td>Defender health report (hourly)</td><td class="sev-low">OK</td><td>Health summary</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <!-- LYNIS AUDIT -->
+  <div class="section-title">Linux Host Audit — Lynis</div>
+  <div class="panels">
+    <div class="panel" style="grid-column: 1 / -1;">
+      <div class="panel-header">
+        <span class="panel-title">Run Lynis with live terminal progress</span>
+        <span class="panel-tag tag-info">SHELL</span>
+      </div>
+      <div class="panel-body">
+        <div class="panel-desc">Lynis streams section-by-section progress to stdout. Report is written to <code>/var/log/lynis.log</code> and <code>/var/log/lynis-report.dat</code>.</div>
+        <div class="kql-wrap">
+          <button class="copy-btn" type="button" aria-label="Copy shell command to clipboard">COPY</button>
+          <pre><span class="cmt"># default — pauses between sections</span>
+<span class="fn">sudo</span> lynis audit system
+
+<span class="cmt"># no pauses, runs straight through</span>
+<span class="fn">sudo</span> lynis audit system <span class="op">--quick</span>
+
+<span class="cmt"># watch progress and capture a timestamped log</span>
+<span class="fn">sudo</span> lynis audit system <span class="op">--quick</span> <span class="op">|</span> <span class="fn">tee</span> lynis-<span class="str">$(date +%F)</span>.log
+
+<span class="cmt"># force line-buffered output if run under ssh/sudo/scripts</span>
+<span class="fn">stdbuf</span> <span class="op">-oL -eL</span> <span class="fn">sudo</span> lynis audit system <span class="op">--quick</span></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <span>DEFENDER-ADX-DASHBOARD · SecurityEvents table · KQL</span>
+    <span>winsec-dashboard project · syslog-ng → ADX pipeline</span>
+  </footer>
+
+</div>
+
+<script>
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('.copy-btn');
+    if (!btn) return;
+    const pre = btn.parentElement.querySelector('pre');
+    if (!pre) return;
+    navigator.clipboard.writeText(pre.innerText).then(() => {
+      btn.textContent = 'COPIED';
+      btn.classList.add('copied');
+      setTimeout(() => {
+        btn.textContent = 'COPY';
+        btn.classList.remove('copied');
+      }, 1500);
+    }).catch(() => {
+      btn.textContent = 'FAILED';
+      setTimeout(() => { btn.textContent = 'COPY'; }, 1500);
+    });
+  });
+</script>
+</body>
+</html>

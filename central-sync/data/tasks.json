@@ -1,0 +1,56 @@
+[
+  {
+    "id": "t-001",
+    "title": "Set up Central Sync repo on GitHub Pages",
+    "status": "done",
+    "priority": 1,
+    "tags": ["infra", "setup"]
+  },
+  {
+    "id": "t-002",
+    "title": "Maintain notes/index.json when adding new markdown files",
+    "status": "open",
+    "priority": 2,
+    "tags": ["notes"],
+    "notes": "Required because GitHub Pages can't list directory contents at runtime."
+  },
+  {
+    "id": "t-003",
+    "title": "Add personal links taxonomy",
+    "status": "open",
+    "priority": 2,
+    "due": "2026-05-07",
+    "tags": ["links"],
+    "notes": "Group: Daily, Dev, Reading, Reference."
+  },
+  {
+    "id": "t-004",
+    "title": "Define dashboard widgets for the home lab",
+    "status": "open",
+    "priority": 3,
+    "tags": ["dashboard", "homelab"]
+  },
+  {
+    "id": "t-005",
+    "title": "Wire Quick Capture export into a sync workflow",
+    "status": "open",
+    "priority": 3,
+    "tags": ["capture", "ideas"],
+    "notes": "Captures live in localStorage. Export to JSON and commit to repo when ready."
+  },
+  {
+    "id": "t-006",
+    "title": "Add favicon PNGs for stricter PWA installability",
+    "status": "open",
+    "priority": 3,
+    "tags": ["pwa", "polish"]
+  },
+  {
+    "id": "t-007",
+    "title": "Pin a release tag for marked.js CDN dependency",
+    "status": "done",
+    "priority": 3,
+    "tags": ["deps"],
+    "notes": "Pinned to marked@12.0.2."
+  }
+]

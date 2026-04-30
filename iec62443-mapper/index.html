@@ -1,0 +1,1355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IEC 62443 // Field Ops Guide</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Barlow+Condensed:wght@400;600;700;900&family=Barlow:wght@400;500&display=swap" rel="stylesheet">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="app-icon.svg">
+<meta name="theme-color" content="#0a0c0f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0a0c0f;
+    --surface: #0f1318;
+    --surface2: #151b22;
+    --border: #1e2a35;
+    --accent: #00e5ff;
+    --accent2: #ff6b35;
+    --warn: #ffd166;
+    --ok: #06d6a0;
+    --text: #cdd9e5;
+    --muted: #546e7a;
+  }
+
+  :root[data-theme="light"] {
+    color-scheme: light;
+    --bg: #f5f5f5;
+    --surface: #ffffff;
+    --surface2: #efefef;
+    --border: #d0d0d0;
+    --accent: #0099cc;
+    --accent2: #d94c3c;
+    --warn: #cc8800;
+    --ok: #009966;
+    --text: #1a1a1a;
+    --muted: #666666;
+    --mono: 'Share Tech Mono', monospace;
+    --head: 'Barlow Condensed', sans-serif;
+    --body: 'Barlow', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--body);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Grid noise overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,229,255,0.02) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,255,0.02) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  :root[data-theme="light"] body::before {
+    background-image:
+      linear-gradient(rgba(0,153,204,0.02) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,153,204,0.02) 1px, transparent 1px);
+  }
+
+  .shell { position: relative; z-index: 1; }
+
+  /* ── HEADER ── */
+  header {
+    border-bottom: 1px solid var(--border);
+    padding: 18px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    background: rgba(10,12,15,0.95);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    backdrop-filter: blur(8px);
+  }
+
+  header > div:nth-child(2) { flex: 1; }
+
+  #themeToggle {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-size: 14px;
+    cursor: pointer;
+    padding: 6px 12px;
+    border-radius: 2px;
+    transition: all 0.2s;
+    font-family: var(--mono);
+    white-space: nowrap;
+  }
+  #themeToggle:hover { border-color: var(--accent); color: var(--accent); }
+
+  .logo {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--accent);
+    letter-spacing: 2px;
+  }
+  .logo span { color: var(--muted); }
+
+  .header-badge {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    padding: 4px 10px;
+    border-radius: 2px;
+    letter-spacing: 1px;
+  }
+
+  /* ── HERO ── */
+  .hero {
+    padding: 60px 32px 40px;
+    max-width: 960px;
+    margin: 0 auto;
+  }
+
+  .hero-tag {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 3px;
+    margin-bottom: 12px;
+    opacity: 0.8;
+  }
+
+  h1 {
+    font-family: var(--head);
+    font-size: clamp(36px, 6vw, 72px);
+    font-weight: 900;
+    line-height: 0.95;
+    letter-spacing: -1px;
+    color: #fff;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+
+  h1 em {
+    color: var(--accent);
+    font-style: normal;
+  }
+
+  .hero-sub {
+    font-size: 15px;
+    color: var(--muted);
+    max-width: 500px;
+    line-height: 1.6;
+    margin-bottom: 32px;
+  }
+
+  /* Progress bar */
+  .progress-bar-wrap {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    max-width: 600px;
+    margin-bottom: 48px;
+  }
+
+  .progress-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    white-space: nowrap;
+    letter-spacing: 1px;
+  }
+
+  .progress-track {
+    flex: 1;
+    height: 6px;
+    background: var(--border);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--ok));
+    border-radius: 3px;
+    transition: width 0.5s ease;
+    width: 0%;
+  }
+
+  .progress-pct {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--accent);
+    min-width: 36px;
+    text-align: right;
+  }
+
+  /* ── NAV TABS ── */
+  .tabs {
+    display: flex;
+    gap: 2px;
+    padding: 0 32px;
+    max-width: 960px;
+    margin: 0 auto 32px;
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+  }
+
+  .tab {
+    font-family: var(--head);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    padding: 10px 20px;
+    color: var(--muted);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    white-space: nowrap;
+    transition: all 0.2s;
+    background: none;
+    border-top: none;
+    border-left: none;
+    border-right: none;
+  }
+
+  .tab:hover { color: var(--text); }
+  .tab.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+  }
+
+  /* ── MAIN CONTENT ── */
+  .content {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 0 32px 80px;
+  }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* ── SECTION TITLE ── */
+  .section-title {
+    font-family: var(--head);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* ── REQUIREMENT CARDS ── */
+  .req-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 12px;
+    margin-bottom: 40px;
+  }
+
+  .req-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 20px;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .req-card::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 3px;
+    background: var(--border);
+    transition: background 0.2s;
+  }
+
+  .req-card:hover { border-color: var(--accent); background: var(--surface2); }
+  .req-card:hover::before { background: var(--accent); }
+  .req-card.done::before { background: var(--ok); }
+  .req-card.done { border-color: rgba(6,214,160,0.3); }
+
+  .req-num {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--accent);
+    letter-spacing: 2px;
+    margin-bottom: 8px;
+  }
+
+  .req-title {
+    font-family: var(--head);
+    font-size: 17px;
+    font-weight: 700;
+    color: #fff;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 8px;
+  }
+
+  .req-desc {
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  .req-status {
+    margin-top: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .status-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--border);
+    transition: background 0.3s;
+  }
+  .req-card.done .status-dot { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+
+  .status-text {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .req-card.done .status-text { color: var(--ok); }
+
+  /* ── CHECKLIST ── */
+  .checklist-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+    margin-bottom: 32px;
+  }
+
+  .checklist-header {
+    padding: 16px 20px;
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+    font-family: var(--head);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .checklist-count {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--accent);
+  }
+
+  .checklist-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+
+  .checklist-item:last-child { border-bottom: none; }
+  .checklist-item:hover { background: var(--surface2); }
+  .checklist-item.checked { opacity: 0.6; }
+
+  .check-box {
+    width: 18px; height: 18px;
+    border: 1px solid var(--muted);
+    border-radius: 2px;
+    flex-shrink: 0;
+    margin-top: 1px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    color: var(--ok);
+    transition: all 0.2s;
+  }
+  .checklist-item.checked .check-box {
+    background: rgba(6,214,160,0.1);
+    border-color: var(--ok);
+  }
+
+  .check-label {
+    font-size: 14px;
+    color: var(--text);
+    line-height: 1.4;
+  }
+  .checklist-item.checked .check-label {
+    text-decoration: line-through;
+    color: var(--muted);
+  }
+
+  .check-tag {
+    margin-top: 4px;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--accent2);
+    letter-spacing: 1px;
+  }
+
+  /* ── FR DETAIL PANEL ── */
+  .fr-detail-panel {
+    background: var(--surface2);
+    border: 1px solid var(--accent);
+    border-radius: 4px;
+    padding: 24px;
+    margin-top: 24px;
+    animation: fadeIn 0.25s ease;
+  }
+
+  .fr-detail-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .fr-section {
+    margin-bottom: 28px;
+  }
+
+  .fr-section h3 {
+    font-family: var(--head);
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 12px;
+  }
+
+  .fr-section-content {
+    color: var(--text);
+    line-height: 1.6;
+    font-size: 14px;
+    margin-bottom: 16px;
+  }
+
+  /* ── KNOWLEDGE CHECK ── */
+  .knowledge-check {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 16px;
+    margin-top: 12px;
+  }
+
+  .kc-question {
+    font-family: var(--head);
+    font-size: 13px;
+    font-weight: 600;
+    color: #fff;
+    margin-bottom: 12px;
+    letter-spacing: 0.5px;
+  }
+
+  .kc-options {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .kc-option {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 12px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .kc-option:hover {
+    border-color: var(--accent);
+    background: rgba(0,229,255,0.04);
+  }
+
+  .kc-option input[type="radio"] {
+    margin-top: 2px;
+    cursor: pointer;
+  }
+
+  .kc-option label {
+    cursor: pointer;
+    color: var(--text);
+    flex: 1;
+  }
+
+  .kc-option.correct {
+    border-color: var(--ok);
+    background: rgba(6,214,160,0.08);
+  }
+
+  .kc-option.incorrect {
+    border-color: var(--accent2);
+    background: rgba(255,107,53,0.08);
+  }
+
+  .kc-feedback {
+    margin-top: 8px;
+    font-size: 12px;
+    color: var(--muted);
+    font-style: italic;
+  }
+
+  .kc-feedback.correct {
+    color: var(--ok);
+  }
+
+  .kc-feedback.incorrect {
+    color: var(--accent2);
+  }
+
+  /* ── ZONE BUILDER ── */
+  .zone-grid {
+    display: grid;
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+
+  .zone-row {
+    display: grid;
+    grid-template-columns: 180px 1fr auto;
+    align-items: center;
+    gap: 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 14px 16px;
+  }
+
+  .zone-name {
+    font-family: var(--head);
+    font-size: 15px;
+    font-weight: 700;
+    color: #fff;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .zone-desc { font-size: 13px; color: var(--muted); line-height: 1.4; }
+
+  .sl-badge {
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 4px 10px;
+    border-radius: 2px;
+    white-space: nowrap;
+    border: 1px solid;
+  }
+
+  .sl-1 { color: var(--ok); border-color: var(--ok); background: rgba(6,214,160,0.08); }
+  .sl-2 { color: var(--warn); border-color: var(--warn); background: rgba(255,209,102,0.08); }
+  .sl-3 { color: var(--accent2); border-color: var(--accent2); background: rgba(255,107,53,0.08); }
+  .sl-4 { color: #f72585; border-color: #f72585; background: rgba(247,37,133,0.08); }
+
+  /* ── NOTES ── */
+  .note-area {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 16px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 1.6;
+    resize: vertical;
+    min-height: 120px;
+    outline: none;
+    transition: border-color 0.2s;
+    margin-bottom: 12px;
+  }
+  .note-area:focus { border-color: var(--accent); }
+
+  /* ── CALLOUT ── */
+  .callout {
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--warn);
+    background: rgba(255,209,102,0.04);
+    border-radius: 0 4px 4px 0;
+    padding: 14px 18px;
+    margin-bottom: 24px;
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--text);
+  }
+
+  .callout strong {
+    font-family: var(--mono);
+    color: var(--warn);
+    font-size: 11px;
+    letter-spacing: 1px;
+    display: block;
+    margin-bottom: 4px;
+  }
+
+  .callout.info { border-left-color: var(--accent); background: rgba(0,229,255,0.04); }
+  .callout.info strong { color: var(--accent); }
+
+  /* ── KPI GRID ── */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 12px;
+    margin-bottom: 32px;
+  }
+
+  .kpi-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 20px 16px;
+    text-align: center;
+  }
+
+  .kpi-value {
+    font-family: var(--mono);
+    font-size: 32px;
+    color: var(--accent);
+    display: block;
+    margin-bottom: 4px;
+  }
+
+  .kpi-label {
+    font-family: var(--head);
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  /* ── BUTTON ── */
+  .btn {
+    font-family: var(--head);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 10px 22px;
+    border: 1px solid var(--accent);
+    background: transparent;
+    color: var(--accent);
+    cursor: pointer;
+    border-radius: 2px;
+    transition: all 0.2s;
+  }
+  .btn:hover { background: var(--accent); color: var(--bg); }
+  .btn.danger { border-color: var(--accent2); color: var(--accent2); }
+  .btn.danger:hover { background: var(--accent2); color: #fff; }
+
+  /* ── LIFECYCLE STEPS ── */
+  .lifecycle {
+    display: flex;
+    gap: 0;
+    margin-bottom: 32px;
+    overflow-x: auto;
+  }
+
+  .lifecycle-step {
+    flex: 1;
+    min-width: 140px;
+    padding: 20px 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-right: none;
+    position: relative;
+    text-align: center;
+  }
+
+  .lifecycle-step:first-child { border-radius: 4px 0 0 4px; }
+  .lifecycle-step:last-child { border-right: 1px solid var(--border); border-radius: 0 4px 4px 0; }
+
+  .lifecycle-step.active-step {
+    background: var(--surface2);
+    border-color: var(--accent);
+    border-right: 1px solid var(--accent);
+  }
+  .lifecycle-step.active-step + .lifecycle-step { border-left: none; }
+
+  .step-num {
+    font-family: var(--mono);
+    font-size: 24px;
+    color: var(--muted);
+    display: block;
+    margin-bottom: 6px;
+  }
+  .lifecycle-step.active-step .step-num { color: var(--accent); }
+
+  .step-label {
+    font-family: var(--head);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .lifecycle-step.active-step .step-label { color: var(--text); }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+
+  @media (prefers-color-scheme: light) {
+    :root { color-scheme: light; --bg: #f5f5f5; --surface: #ffffff; --surface2: #efefef; --border: #d0d0d0; --accent: #0099cc; --accent2: #d94c3c; --warn: #cc8800; --ok: #009966; --text: #1a1a1a; --muted: #666666; }
+  }
+
+  /* Animations */
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .panel.active { animation: fadeIn 0.25s ease; }
+
+  @media (max-width: 600px) {
+    header { padding: 14px 16px; }
+    .hero { padding: 32px 16px 24px; }
+    .tabs { padding: 0 16px; }
+    .content { padding: 0 16px 60px; }
+    .zone-row { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<script src="./fr-data.js"></script>
+<div class="shell">
+
+<!-- HEADER -->
+<header>
+  <div class="logo">IEC-62443<span> // FIELD OPS</span></div>
+  <div style="flex:1;"></div>
+  <button id="themeToggle" onclick="toggleTheme()">🌙 DARK</button>
+  <button id="installBtn" class="btn" style="display:none;padding:8px 14px;font-size:11px;">INSTALL APP</button>
+  <div class="header-badge">OT/ICS SECURITY</div>
+</header>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-tag">// INDUSTRIAL CONTROL SYSTEM SECURITY</div>
+  <h1>Deploying<br><em>IEC 62443</em><br>Controls</h1>
+  <p class="hero-sub">Your personal OT security remediation tracker. Zone-by-zone. Control-by-control. No fluff.</p>
+
+  <div class="progress-bar-wrap">
+    <span class="progress-label">OVERALL PROGRESS</span>
+    <div class="progress-track">
+      <div class="progress-fill" id="mainProgress"></div>
+    </div>
+    <span class="progress-pct" id="mainPct">0%</span>
+  </div>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('overview', event)">Overview</button>
+  <button class="tab" onclick="switchTab('foundational', event)">7 FRs</button>
+  <button class="tab" onclick="switchTab('zones', event)">Zones & Conduits</button>
+  <button class="tab" onclick="switchTab('lifecycle', event)">Lifecycle</button>
+  <button class="tab" onclick="switchTab('notes', event)">Field Notes</button>
+</div>
+
+<!-- CONTENT -->
+<div class="content">
+
+  <!-- ── OVERVIEW ── -->
+  <div id="panel-overview" class="panel active">
+    <div class="section-title">What Is IEC 62443</div>
+
+    <div class="callout info">
+      <strong>// WHY THIS EXISTS</strong>
+      OT networks are no longer air-gapped. ICS, SCADA, and IIoT systems now connect to enterprise networks — every link is a potential attack path. IEC 62443 is built specifically for industrial environments, not retrofitted from IT.
+    </div>
+
+    <div class="kpi-grid" id="kpiGrid">
+      <div class="kpi-card">
+        <span class="kpi-value" id="kpi-done">0</span>
+        <span class="kpi-label">Controls Complete</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-value" id="kpi-total">20</span>
+        <span class="kpi-label">Total Controls</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-value" id="kpi-zones">4</span>
+        <span class="kpi-label">Zones Defined</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-value" id="kpi-sl">SL-2</span>
+        <span class="kpi-label">Target Sec Level</span>
+      </div>
+    </div>
+
+    <div class="section-title">Core Principles</div>
+
+    <div class="req-grid">
+      <div class="req-card" onclick="switchTab('zones', event)">
+        <div class="req-num">PRINCIPLE 01</div>
+        <div class="req-title">Zone & Conduit Model</div>
+        <div class="req-desc">Segment systems into security zones. Secure every conduit between them. Precise control, better risk decisions.</div>
+      </div>
+      <div class="req-card" onclick="switchTab('foundational', event)">
+        <div class="req-num">PRINCIPLE 02</div>
+        <div class="req-title">7 Foundational Requirements</div>
+        <div class="req-desc">Auth, Use Control, Integrity, Confidentiality, Restricted Flow, Event Response, Availability.</div>
+      </div>
+      <div class="req-card" onclick="switchTab('lifecycle', event)">
+        <div class="req-num">PRINCIPLE 03</div>
+        <div class="req-title">Lifecycle Discipline</div>
+        <div class="req-desc">Security spans the full system lifecycle: design, deploy, operate, maintain, decommission.</div>
+      </div>
+      <div class="req-card" onclick="switchTab('checklist', event)">
+        <div class="req-num">PRINCIPLE 04</div>
+        <div class="req-title">Evidence-Based Security</div>
+        <div class="req-desc">KPIs, audit trails, monitored access, backup recovery testing. Proof controls are working — not just installed.</div>
+      </div>
+    </div>
+
+    <div class="callout">
+      <strong>// OT RISK IS DIFFERENT</strong>
+      A weak password or overlooked remote access path isn't just a cyber issue — it can affect safety, uptime, quality, and production continuity. Availability and integrity come first.
+    </div>
+  </div>
+
+  <!-- ── 7 FRs ── -->
+  <div id="panel-foundational" class="panel">
+    <div class="section-title">7 Foundational Requirements (FR)</div>
+
+    <div class="callout info">
+      <strong>// LEARN IEC 62443</strong>
+      Click any FR below to explore detailed explanations, real-world examples, and test your knowledge.
+    </div>
+
+    <div class="req-grid" id="frGrid"></div>
+
+    <!-- FR Detail Panel -->
+    <div id="frDetailPanel" class="fr-detail-panel" style="display:none;">
+      <div class="fr-detail-header">
+        <span id="frDetailId" style="font-family:var(--mono);font-size:12px;color:var(--accent);"></span>
+        <button onclick="closeFRDetail()" class="btn" style="padding:6px 12px;font-size:10px;">CLOSE</button>
+      </div>
+      <h2 id="frDetailTitle" style="font-family:var(--head);font-size:28px;margin:16px 0 8px;color:#fff;"></h2>
+      <p id="frDetailDesc" style="color:var(--muted);margin-bottom:24px;font-size:15px;line-height:1.6;"></p>
+      <div id="frSections"></div>
+    </div>
+  </div>
+
+  <!-- ── ZONES ── -->
+  <div id="panel-zones" class="panel">
+    <div class="section-title">Zone & Conduit Model</div>
+
+    <div class="callout info">
+      <strong>// CONCEPT</strong>
+      Instead of one perimeter around the entire plant, IEC 62443 defines zones with shared security requirements and secures the conduits between them. Think of it like network segmentation but for OT.
+    </div>
+
+    <div class="zone-grid">
+      <div class="zone-row">
+        <div>
+          <div class="zone-name">Enterprise</div>
+          <div style="font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:3px;">ZONE L4</div>
+        </div>
+        <div class="zone-desc">Business systems, ERP, email. Highest exposure. Separated from OT by IDMZ conduit.</div>
+        <div class="sl-badge sl-1">SL-1</div>
+      </div>
+      <div class="zone-row" style="border-color: rgba(0,229,255,0.3);">
+        <div>
+          <div class="zone-name">IDMZ</div>
+          <div style="font-family:var(--mono);font-size:10px;color:var(--accent);margin-top:3px;">CONDUIT</div>
+        </div>
+        <div class="zone-desc">Industrial DMZ — the controlled bridge between IT and OT. Historian, patch servers, remote access gateway live here.</div>
+        <div class="sl-badge sl-2">CONDUIT</div>
+      </div>
+      <div class="zone-row">
+        <div>
+          <div class="zone-name">Supervisory</div>
+          <div style="font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:3px;">ZONE L3</div>
+        </div>
+        <div class="zone-desc">SCADA, HMI, historians. Supervises control. Restricted access, strong auth required.</div>
+        <div class="sl-badge sl-2">SL-2</div>
+      </div>
+      <div class="zone-row">
+        <div>
+          <div class="zone-name">Control</div>
+          <div style="font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:3px;">ZONE L2</div>
+        </div>
+        <div class="zone-desc">DCS, PLCs, RTUs. The core control layer. Minimum necessary communications only.</div>
+        <div class="sl-badge sl-3">SL-3</div>
+      </div>
+      <div class="zone-row">
+        <div>
+          <div class="zone-name">Field</div>
+          <div style="font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:3px;">ZONE L1/L0</div>
+        </div>
+        <div class="zone-desc">Sensors, actuators, field devices. Physical access controls essential. No direct IT connectivity.</div>
+        <div class="sl-badge sl-3">SL-3</div>
+      </div>
+    </div>
+
+    <div class="section-title">Security Levels Explained</div>
+    <div class="zone-grid">
+      <div class="zone-row">
+        <div class="zone-name" style="font-size:13px;">SL-1</div>
+        <div class="zone-desc">Protection against casual or unintentional violation. Basic controls.</div>
+        <div class="sl-badge sl-1">LOW</div>
+      </div>
+      <div class="zone-row">
+        <div class="zone-name" style="font-size:13px;">SL-2</div>
+        <div class="zone-desc">Protection against intentional violation using simple means. Most OT environments target this.</div>
+        <div class="sl-badge sl-2">MEDIUM</div>
+      </div>
+      <div class="zone-row">
+        <div class="zone-name" style="font-size:13px;">SL-3</div>
+        <div class="zone-desc">Protection against sophisticated attacks using moderate resources. Critical infrastructure.</div>
+        <div class="sl-badge sl-3">HIGH</div>
+      </div>
+      <div class="zone-row">
+        <div class="zone-name" style="font-size:13px;">SL-4</div>
+        <div class="zone-desc">Protection against state-level adversaries with extended resources. Rare.</div>
+        <div class="sl-badge sl-4">CRITICAL</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── LIFECYCLE ── -->
+  <div id="panel-lifecycle" class="panel">
+    <div class="section-title">Security as a Lifecycle</div>
+
+    <div class="lifecycle">
+      <div class="lifecycle-step active-step">
+        <span class="step-num">01</span>
+        <div class="step-label">Assess</div>
+      </div>
+      <div class="lifecycle-step">
+        <span class="step-num">02</span>
+        <div class="step-label">Design</div>
+      </div>
+      <div class="lifecycle-step">
+        <span class="step-num">03</span>
+        <div class="step-label">Implement</div>
+      </div>
+      <div class="lifecycle-step">
+        <span class="step-num">04</span>
+        <div class="step-label">Validate</div>
+      </div>
+      <div class="lifecycle-step">
+        <span class="step-num">05</span>
+        <div class="step-label">Operate</div>
+      </div>
+      <div class="lifecycle-step">
+        <span class="step-num">06</span>
+        <div class="step-label">Maintain</div>
+      </div>
+    </div>
+
+    <div class="callout info">
+      <strong>// CSMS — CYBER SECURITY MANAGEMENT SYSTEM</strong>
+      The CSMS is the governance layer. Policies, patching, supplier review, incident response, change control, validation, and continuous improvement all live here. Aligns with IEC 62443-2-1 (asset owner) and 62443-2-4 (service provider).
+    </div>
+
+    <div class="req-grid">
+      <div class="req-card">
+        <div class="req-num">62443-2-1</div>
+        <div class="req-title">Asset Owner Requirements</div>
+        <div class="req-desc">CSMS policies, risk management, personnel training, security monitoring, incident response, patch management.</div>
+      </div>
+      <div class="req-card">
+        <div class="req-num">62443-2-4</div>
+        <div class="req-title">Service Provider Requirements</div>
+        <div class="req-desc">Requirements for IACS service providers. Covers integration, maintenance, and managed services.</div>
+      </div>
+      <div class="req-card">
+        <div class="req-num">62443-3-2</div>
+        <div class="req-title">Security Risk Assessment</div>
+        <div class="req-desc">Zone and conduit design, target SL definition, risk assessment methodology for the system under consideration.</div>
+      </div>
+      <div class="req-card">
+        <div class="req-num">62443-3-3</div>
+        <div class="req-title">System Security Requirements</div>
+        <div class="req-desc">The 7 foundational requirements with system-level requirements (SRs) and requirement enhancements (REs).</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── CHECKLIST ── -->
+  <div id="panel-checklist" class="panel">
+    <div class="section-title">Implementation Checklist</div>
+
+    <div class="checklist-wrap" id="checklistWrap">
+      <div class="checklist-header">
+        <span>REMEDIATION ACTIONS</span>
+        <span class="checklist-count" id="checkCount">0 / 20 complete</span>
+      </div>
+      <div id="checklistItems"></div>
+    </div>
+
+    <button class="btn danger" onclick="resetChecklist()">RESET ALL</button>
+  </div>
+
+  <!-- ── WIRESHARK / FR6 ── -->
+  <div id="panel-wireshark" class="panel">
+    <div class="section-title">FR6 — Wireshark OT Monitoring</div>
+
+    <div class="callout info">
+      <strong>// FR6: TIMELY RESPONSE TO EVENTS</strong>
+      You self-identified Wireshark as a skill gap. This section maps FR6 controls directly to Wireshark filters you can run against OT/ICS traffic. Capture → Filter → Confirm → Log.
+    </div>
+
+    <!-- Capture Setup -->
+    <div class="section-title">Capture Setup for OT</div>
+    <div class="checklist-wrap">
+      <div class="checklist-header"><span>BEFORE YOU CAPTURE</span></div>
+      <div class="checklist-item">
+        <div class="check-box">→</div>
+        <div><div class="check-label">Mirror the IDMZ switch port — capture at the conduit boundary, not inside a zone</div><div class="check-tag">PLACEMENT</div></div>
+      </div>
+      <div class="checklist-item">
+        <div class="check-box">→</div>
+        <div><div class="check-label">Use <code style="color:var(--accent);font-family:var(--mono);font-size:12px;">Capture → Options → Promiscuous mode ON</code> so you see all frames, not just your own</div><div class="check-tag">CONFIG</div></div>
+      </div>
+      <div class="checklist-item">
+        <div class="check-box">→</div>
+        <div><div class="check-label">Set a ring buffer: <code style="color:var(--accent);font-family:var(--mono);font-size:12px;">-b filesize:50000 -b files:5</code> — prevents disk fill on long captures</div><div class="check-tag">CONFIG</div></div>
+      </div>
+      <div class="checklist-item">
+        <div class="check-box">→</div>
+        <div><div class="check-label">OT protocols to decode: Modbus/TCP (502), DNP3 (20000), EtherNet/IP (44818), S7 (102), IEC 104 (2404)</div><div class="check-tag">PROTOCOLS</div></div>
+      </div>
+    </div>
+
+    <!-- Filter Reference -->
+    <div class="section-title">FR6 Filter Reference</div>
+    <div id="wsFilterGrid" style="display:grid;gap:10px;margin-bottom:32px;"></div>
+
+    <!-- Anomaly Patterns -->
+    <div class="section-title">What To Look For — OT Anomalies</div>
+    <div class="callout">
+      <strong>// C2 BEACONING IN OT</strong>
+      Regular outbound connections at fixed intervals from a PLC or HMI — especially to non-engineering IPs — is a red flag. Filter: <span style="font-family:var(--mono);color:var(--accent);font-size:12px;">ip.dst != [known_ot_subnet] && tcp.flags.syn==1</span>
+    </div>
+    <div class="req-grid">
+      <div class="req-card">
+        <div class="req-num">ANOMALY 01</div>
+        <div class="req-title">Unexpected Broadcast Storm</div>
+        <div class="req-desc">High ARP or broadcast volume can indicate a misconfigured device or reconnaissance.</div>
+        <div style="margin-top:10px;font-family:var(--mono);font-size:11px;color:var(--accent);background:var(--bg);padding:8px;border-radius:2px;">arp || eth.dst == ff:ff:ff:ff:ff:ff</div>
+      </div>
+      <div class="req-card">
+        <div class="req-num">ANOMALY 02</div>
+        <div class="req-title">Modbus Write Commands</div>
+        <div class="req-desc">Write Coil / Write Register commands should come only from authorised HMIs. Any other source is suspicious.</div>
+        <div style="margin-top:10px;font-family:var(--mono);font-size:11px;color:var(--accent);background:var(--bg);padding:8px;border-radius:2px;">modbus.func_code == 5 || modbus.func_code == 6 || modbus.func_code == 15 || modbus.func_code == 16</div>
+      </div>
+      <div class="req-card">
+        <div class="req-num">ANOMALY 03</div>
+        <div class="req-title">New Device on OT Network</div>
+        <div class="req-desc">First-seen MAC/IP combinations not in your asset inventory. Compare against your known-good baseline.</div>
+        <div style="margin-top:10px;font-family:var(--mono);font-size:11px;color:var(--accent);background:var(--bg);padding:8px;border-radius:2px;">((arp.opcode == 1)) — check ARP table for unknowns</div>
+      </div>
+      <div class="req-card">
+        <div class="req-num">ANOMALY 04</div>
+        <div class="req-title">DGA / Unusual DNS</div>
+        <div class="req-desc">OT devices should almost never do external DNS. Any DNS traffic from a PLC or HMI is worth investigating.</div>
+        <div style="margin-top:10px;font-family:var(--mono);font-size:11px;color:var(--accent);background:var(--bg);padding:8px;border-radius:2px;">dns && ip.src == [ot_subnet]</div>
+      </div>
+      <div class="req-card">
+        <div class="req-num">ANOMALY 05</div>
+        <div class="req-title">Port Scan / Recon</div>
+        <div class="req-desc">Multiple SYN packets to sequential ports from a single source. Lateral movement precursor.</div>
+        <div style="margin-top:10px;font-family:var(--mono);font-size:11px;color:var(--accent);background:var(--bg);padding:8px;border-radius:2px;">tcp.flags.syn==1 && tcp.flags.ack==0</div>
+      </div>
+      <div class="req-card">
+        <div class="req-num">ANOMALY 06</div>
+        <div class="req-title">Cleartext Credentials</div>
+        <div class="req-desc">Legacy OT protocols send credentials in plaintext. Telnet, FTP, HTTP, SNMPv1/v2 on OT = immediate finding.</div>
+        <div style="margin-top:10px;font-family:var(--mono);font-size:11px;color:var(--accent);background:var(--bg);padding:8px;border-radius:2px;">telnet || ftp || http.authbasic</div>
+      </div>
+    </div>
+
+    <!-- Statistics tip -->
+    <div class="callout">
+      <strong>// WIRESHARK STATISTICS FOR OT BASELINING</strong>
+      Statistics → Conversations (sort by bytes) gives you your top talkers fast. Statistics → Protocol Hierarchy shows what's running on the wire. Both are essential for building an OT traffic baseline — your evidence for FR6 compliance.
+    </div>
+  </div>
+
+  <!-- ── NOTES ── -->
+  <div id="panel-notes" class="panel">
+    <div class="section-title">Field Notes</div>
+
+    <div class="callout">
+      <strong>// EVIDENCE MATTERS</strong>
+      Good OT security is measured through KPIs, audit trails, monitored access, backup recovery testing, and config discipline. Write it down.
+    </div>
+
+    <textarea class="note-area" id="fieldNotes" placeholder="// Paste findings, observations, IoCs, zone decisions...&#10;// e.g. ZONE-CONTROL: No authentication on PLC engineering port TCP/102&#10;// e.g. CONDUIT: Remote vendor access via flat VPN — no segmentation" rows="8"></textarea>
+    <br>
+    <button class="btn" onclick="saveNotes()">SAVE NOTES</button>
+    <span id="notesSaved" style="font-family:var(--mono);font-size:11px;color:var(--ok);margin-left:14px;opacity:0;transition:opacity 0.3s;"></span>
+  </div>
+
+</div><!-- /content -->
+</div><!-- /shell -->
+
+<script>
+// ── DATA ──
+// ── STATE ──
+let frState = JSON.parse(localStorage.getItem('fr62443') || '{}');
+let notes = localStorage.getItem('notes62443') || '';
+
+// ── RENDER FRs ──
+function renderFRs() {
+  const grid = document.getElementById('frGrid');
+  grid.innerHTML = '';
+  FRsDetailed.forEach(fr => {
+    const done = frState[fr.id];
+    const card = document.createElement('div');
+    card.className = 'req-card' + (done ? ' done' : '');
+    card.innerHTML = `
+      <div class="req-num">${fr.id}</div>
+      <div class="req-title">${fr.title}</div>
+      <div class="req-desc">${fr.shortDesc}</div>
+      <div class="req-status">
+        <div class="status-dot"></div>
+        <span class="status-text">${done ? 'COMPLETED' : 'LEARN'}</span>
+      </div>`;
+    card.onclick = () => {
+      showFRDetail(fr);
+    };
+    grid.appendChild(card);
+  });
+}
+
+// ── FR DETAIL PANEL ──
+function showFRDetail(fr) {
+  const panel = document.getElementById('frDetailPanel');
+  document.getElementById('frDetailId').textContent = fr.id;
+  document.getElementById('frDetailTitle').textContent = fr.title;
+  document.getElementById('frDetailDesc').textContent = fr.shortDesc;
+  
+  const sectionsDiv = document.getElementById('frSections');
+  sectionsDiv.innerHTML = '';
+  
+  fr.sections.forEach((section, idx) => {
+    const sectionDiv = document.createElement('div');
+    sectionDiv.className = 'fr-section';
+    sectionDiv.innerHTML = `
+      <h3>${section.title}</h3>
+      <div class="fr-section-content">${section.content}</div>
+    `;
+    sectionsDiv.appendChild(sectionDiv);
+  });
+  
+  // Add knowledge check at the end
+  const quizDiv = document.createElement('div');
+  quizDiv.className = 'fr-section';
+  const options = fr.quiz.options.map((opt, idx) => `
+    <div class="kc-option" onclick="checkAnswer(this, ${opt.correct}, '${fr.quiz.feedback.replace(/'/g, "\\'")}')">
+      <input type="radio" name="quiz-${fr.id}" value="${idx}">
+      <label>${opt.text}</label>
+    </div>
+  `).join('');
+  
+  quizDiv.innerHTML = `
+    <h3>Knowledge Check</h3>
+    <div class="knowledge-check">
+      <div class="kc-question">${fr.quiz.question}</div>
+      <div class="kc-options">${options}</div>
+    </div>
+  `;
+  sectionsDiv.appendChild(quizDiv);
+  
+  panel.style.display = 'block';
+  
+  // Mark as completed
+  frState[fr.id] = true;
+  localStorage.setItem('fr62443', JSON.stringify(frState));
+  renderFRs();
+  updateProgress();
+}
+
+function closeFRDetail() {
+  document.getElementById('frDetailPanel').style.display = 'none';
+}
+
+function checkAnswer(element, isCorrect, feedback) {
+  // Mark all options as readonly
+  const options = element.parentNode.querySelectorAll('.kc-option');
+  options.forEach(opt => {
+    opt.style.pointerEvents = 'none';
+    opt.style.opacity = '0.6';
+  });
+  
+  if (isCorrect) {
+    element.classList.add('correct');
+  } else {
+    element.classList.add('incorrect');
+  }
+  
+  const feedbackDiv = document.createElement('div');
+  feedbackDiv.className = 'kc-feedback' + (isCorrect ? ' correct' : ' incorrect');
+  feedbackDiv.textContent = feedback;
+  element.parentNode.appendChild(feedbackDiv);
+}
+
+// ── RENDER CHECKLIST ──
+// ── PROGRESS ──
+function updateProgress() {
+  const frDone = Object.values(frState).filter(Boolean).length;
+  const total = FRsDetailed.length;
+  const pct = Math.round((frDone / total) * 100);
+
+  document.getElementById('mainProgress').style.width = pct + '%';
+  document.getElementById('mainPct').textContent = pct + '%';
+  document.getElementById('kpi-done').textContent = frDone;
+  document.getElementById('kpi-total').textContent = total;
+}
+
+// ── TABS ──
+function switchTab(name, event) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+
+  const activeTab = document.querySelector(`.tab[onclick*="switchTab('${name}'"]`);
+  if (activeTab) {
+    activeTab.classList.add('active');
+  } else if (event?.currentTarget?.classList.contains('tab')) {
+    event.currentTarget.classList.add('active');
+  }
+}
+
+// ── NOTES ──
+function saveNotes() {
+  const val = document.getElementById('fieldNotes').value;
+  localStorage.setItem('notes62443', val);
+  const el = document.getElementById('notesSaved');
+  el.textContent = '// SAVED';
+  el.style.opacity = 1;
+  setTimeout(() => el.style.opacity = 0, 2000);
+}
+
+// ── PWA INSTALL + SERVICE WORKER ──
+let deferredPrompt;
+const installBtn = document.getElementById('installBtn');
+
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  if (installBtn) installBtn.style.display = 'inline-flex';
+});
+
+if (installBtn) {
+  installBtn.addEventListener('click', async () => {
+    if (!deferredPrompt) return;
+    installBtn.style.display = 'none';
+    deferredPrompt.prompt();
+    const choiceResult = await deferredPrompt.userChoice;
+    if (choiceResult.outcome === 'accepted') {
+      console.log('PWA installation accepted');
+    } else {
+      console.log('PWA installation dismissed');
+    }
+    deferredPrompt = null;
+  });
+}
+
+window.addEventListener('appinstalled', () => {
+  if (installBtn) installBtn.style.display = 'none';
+});
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./service-worker.js').catch(err => console.warn('SW registration failed:', err));
+}
+
+// ── THEME MANAGEMENT ──
+function initTheme() {
+  const saved = localStorage.getItem('theme62443') || 'dark';
+  const system = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+  const theme = saved === 'auto' ? system : saved;
+  applyTheme(theme);
+}
+
+function applyTheme(theme) {
+  const root = document.documentElement;
+  const btn = document.getElementById('themeToggle');
+  if (theme === 'light') {
+    root.setAttribute('data-theme', 'light');
+    btn.textContent = '☀️ LIGHT';
+  } else {
+    root.removeAttribute('data-theme');
+    btn.textContent = '🌙 DARK';
+  }
+  localStorage.setItem('theme62443', theme);
+}
+
+function toggleTheme() {
+  const current = document.documentElement.getAttribute('data-theme') || 'dark';
+  const next = current === 'light' ? 'dark' : 'light';
+  applyTheme(next);
+}
+
+// ── INIT ──
+initTheme();
+renderFRs();
+updateProgress();
+
+// Autosave notes on type
+const noteField = document.getElementById('fieldNotes');
+if (noteField) {
+  noteField.value = notes;
+  noteField.addEventListener('input', function() {
+    localStorage.setItem('notes62443', this.value);
+  });
+}
+</script>
+</body>
+</html>

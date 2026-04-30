@@ -1,0 +1,12 @@
+# Generated, restorable, or large — never commit.
+**/node_modules/
+**/build/
+.DS_Store
+Thumbs.db
+
+# Editor scratch
+.vscode/
+.idea/
+
+# Local server logs
+*.log

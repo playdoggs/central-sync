@@ -1,0 +1,63 @@
+{
+  "title": "personal operations overview",
+  "metrics": [
+    {
+      "label": "Open Tasks",
+      "value": "5",
+      "trend": "−1 this week",
+      "trendDir": "down"
+    },
+    {
+      "label": "Notes",
+      "value": "3",
+      "trend": "+3 this week",
+      "trendDir": "up"
+    },
+    {
+      "label": "Quick Links",
+      "value": "12",
+      "trend": "stable"
+    },
+    {
+      "label": "Uptime",
+      "value": "100%",
+      "trend": "30d",
+      "trendDir": "up"
+    }
+  ],
+  "statuses": [
+    { "name": "Central Sync app",    "state": "ok",   "detail": "static · github pages" },
+    { "name": "Personal site",       "state": "ok",   "detail": "200 OK" },
+    { "name": "Home lab — Proxmox",  "state": "ok",   "detail": "3 nodes online" },
+    { "name": "Home lab — backups",  "state": "warn", "detail": "last run 3d ago" },
+    { "name": "Domain expiry",       "state": "ok",   "detail": "renewed · 312d" }
+  ],
+  "widgets": [
+    {
+      "title": "This week",
+      "items": [
+        "Ship Central Sync v1",
+        "Migrate inbox notes into /notes/",
+        "Sketch links taxonomy",
+        "Document home lab IP plan"
+      ]
+    },
+    {
+      "title": "Reading queue",
+      "body": "Short, focused things to get through.",
+      "items": [
+        "Operator handbook — chapter 4",
+        "Why static sites are great again",
+        "PWA install patterns 2026"
+      ]
+    },
+    {
+      "title": "Reminders",
+      "items": [
+        "Rotate API keys quarterly",
+        "Audit subscriptions monthly",
+        "Backup encryption keys to cold storage"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "groups": [
+    {
+      "name": "Daily",
+      "links": [
+        { "name": "Gmail",     "url": "https://mail.google.com" },
+        { "name": "Calendar",  "url": "https://calendar.google.com" },
+        { "name": "Drive",     "url": "https://drive.google.com" },
+        { "name": "Keep",      "url": "https://keep.google.com" }
+      ]
+    },
+    {
+      "name": "Dev",
+      "links": [
+        { "name": "GitHub",    "url": "https://github.com" },
+        { "name": "Pages",     "url": "https://pages.github.com" },
+        { "name": "MDN",       "url": "https://developer.mozilla.org" },
+        { "name": "CanIUse",   "url": "https://caniuse.com" }
+      ]
+    },
+    {
+      "name": "Home lab",
+      "links": [
+        { "name": "Proxmox",   "url": "https://proxmox.local:8006" },
+        { "name": "Pi-hole",   "url": "https://pi.hole/admin" },
+        { "name": "Router",    "url": "http://192.168.1.1" },
+        { "name": "Uptime",    "url": "https://status.example.com" }
+      ]
+    }
+  ]
+}
